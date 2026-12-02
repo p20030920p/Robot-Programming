@@ -2,6 +2,23 @@
 
 English | [中文](README.zh-CN.md)
 
+An omnidirectional robot simulation with keyboard-driven SLAM and Nav2.
+
+## Quick start
+
+On Ubuntu 24.04 with ROS 2 Jazzy, build and launch from the repository root.
+
+~~~bash
+source /opt/ros/jazzy/setup.bash
+rosdep install --from-paths model slam nav2 --ignore-src -r -y
+colcon build --base-paths model slam nav2 --symlink-install
+source install/setup.bash
+
+ros2 launch race_bringup sim_ros2_control.launch.py
+~~~
+
+Source ROS 2 and the workspace in each new terminal. Stop the current simulation before starting a different launch.
+
 ## Model and arena
 
 Three-wheel omnidirectional robot, LiDAR, and arena in Gazebo Harmonic.
@@ -22,45 +39,9 @@ Drive by keyboard while SLAM Toolbox builds a map from LiDAR scans.
   <a href="slam/race_slam/maps/keyboard_map.pgm">PGM</a>
 </p>
 
-## Nav2 navigation
+### Run keyboard mapping
 
-A\* plans a path, and D\* Lite replans around an obstacle added mid-run to reach the same goal.
-
-<p align="center">
-  <a href="demo/astar.mp4"><img src="demo/previews/astar.gif" width="720" alt="The robot following the A* plan" /></a><br />
-  <a href="demo/astar.mp4">A* (MP4)</a>
-</p>
-
-<p align="center">
-  <a href="demo/dstar-lite.mp4"><img src="demo/previews/dstar-lite.gif" width="720" alt="A box appears in Gazebo and the blue RViz path bends around it" /></a><br />
-  <a href="demo/dstar-lite.mp4">D* Lite (MP4)</a>
-</p>
-
-<p align="center">
-  <a href="demo/terminal.png"><img src="demo/terminal.png" width="720" alt="D* Lite replanning and arrival in the terminal" /></a>
-</p>
-
-<details>
-<summary>Quick start</summary>
-
-Build from the repository root on Ubuntu 24.04 with ROS 2 Jazzy installed.
-
-~~~bash
-source /opt/ros/jazzy/setup.bash
-rosdep install --from-paths model slam nav2 --ignore-src -r -y
-colcon build --base-paths model slam nav2 --symlink-install
-source install/setup.bash
-~~~
-
-**Start the simulation**
-
-~~~bash
-ros2 launch race_bringup sim_ros2_control.launch.py
-~~~
-
-**Map with the keyboard**
-
-Start SLAM Toolbox, then run `teleop_twist_keyboard` in another terminal with ROS 2 and the workspace sourced. Use `i` and `,` to move forward and backward and `Shift+J` and `Shift+L` to strafe. Press `k` to stop, then save from a separate sourced terminal.
+Start SLAM Toolbox and keyboard control in separate terminals.
 
 ~~~bash
 ros2 launch race_slam mapping.launch.py
@@ -70,14 +51,45 @@ ros2 launch race_slam mapping.launch.py
 ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ~~~
 
+Use `i` and `,` for forward and reverse, and `Shift+J` and `Shift+L` to strafe. Press `k` to stop, then save from another terminal.
+
 ~~~bash
 ros2 run nav2_map_server map_saver_cli -f ~/keyboard_map --fmt pgm \
   --ros-args -p use_sim_time:=true
 ~~~
 
-**Run Nav2**
+## Nav2 navigation
 
-Stop the mapping launch and select one planner. Both launch commands load the [saved map](slam/race_slam/maps/race_map.yaml).
+A\* plans a path, and D\* Lite replans around an obstacle added mid-run to reach the same goal.
+
+<table align="center">
+  <thead>
+    <tr>
+      <th>A*</th>
+      <th>D* Lite</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center">
+        <a href="demo/astar.mp4"><img src="demo/previews/astar.gif" width="334" alt="The robot following the A* plan" /></a><br />
+        <a href="demo/astar.mp4">Full A* recording (MP4)</a>
+      </td>
+      <td align="center">
+        <a href="demo/dstar-lite.mp4"><img src="demo/previews/dstar-lite.gif" width="334" alt="The robot detouring around a new obstacle with D* Lite" /></a><br />
+        <a href="demo/dstar-lite.mp4">Full D* Lite recording (MP4)</a>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<p align="center">
+  <a href="demo/terminal.png"><img src="demo/terminal.png" width="720" alt="D* Lite replanning and arrival in the terminal" /></a>
+</p>
+
+### Run a planner
+
+Choose one planner. Both use the [saved navigation map](slam/race_slam/maps/race_map.yaml).
 
 ~~~bash
 ros2 launch race_navigation localization_navigation.launch.py planner:=astar
@@ -93,5 +105,3 @@ In another sourced terminal, check the selected planner and send the example goa
 ros2 param get /planner_server GridBased.algorithm
 ros2 run race_navigation nav2_example
 ~~~
-
-</details>

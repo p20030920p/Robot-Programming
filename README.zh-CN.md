@@ -2,6 +2,23 @@
 
 [English](README.md) | 中文
 
+三轮全向机器人的仿真、键盘控制建图与 Nav2 导航。
+
+## 快速开始
+
+在安装了 ROS 2 Jazzy 的 Ubuntu 24.04 上，从仓库根目录构建并启动仿真。
+
+~~~bash
+source /opt/ros/jazzy/setup.bash
+rosdep install --from-paths model slam nav2 --ignore-src -r -y
+colcon build --base-paths model slam nav2 --symlink-install
+source install/setup.bash
+
+ros2 launch race_bringup sim_ros2_control.launch.py
+~~~
+
+每个新终端都要加载 ROS 2 和工作区环境。切换演示前，先停止当前仿真。
+
 ## 模型与场景
 
 在 Gazebo Harmonic 中仿真三轮全向机器人、激光雷达和场地。
@@ -22,45 +39,9 @@
   <a href="slam/race_slam/maps/keyboard_map.pgm">PGM</a>
 </p>
 
-## Nav2 导航
+### 运行键盘建图
 
-A\* 规划路径，D\* Lite 重规划，机器人绕过途中新增的障碍并到达原目标。
-
-<p align="center">
-  <a href="demo/astar.mp4"><img src="demo/previews/astar.gif" width="720" alt="机器人跟踪 A* 规划的路径" /></a><br />
-  <a href="demo/astar.mp4">A*（MP4）</a>
-</p>
-
-<p align="center">
-  <a href="demo/dstar-lite.mp4"><img src="demo/previews/dstar-lite.gif" width="720" alt="Gazebo 中出现方箱后，RViz 的蓝色路径改道绕行" /></a><br />
-  <a href="demo/dstar-lite.mp4">D* Lite（MP4）</a>
-</p>
-
-<p align="center">
-  <a href="demo/terminal.png"><img src="demo/terminal.png" width="720" alt="终端中的 D* Lite 绕障和到达记录" /></a>
-</p>
-
-<details>
-<summary>快速开始</summary>
-
-在安装了 ROS 2 Jazzy 的 Ubuntu 24.04 上，从仓库根目录构建。
-
-~~~bash
-source /opt/ros/jazzy/setup.bash
-rosdep install --from-paths model slam nav2 --ignore-src -r -y
-colcon build --base-paths model slam nav2 --symlink-install
-source install/setup.bash
-~~~
-
-**启动仿真**
-
-~~~bash
-ros2 launch race_bringup sim_ros2_control.launch.py
-~~~
-
-**用键盘建图**
-
-启动 SLAM Toolbox 后，在另一个已加载 ROS 2 和工作区环境的终端运行 `teleop_twist_keyboard`。用 `i` 和 `,` 前进或后退，用 `Shift+J` 和 `Shift+L` 横移。探索场地后按 `k` 停车，再从另一个已加载环境的终端保存地图。
+在两个终端分别启动 SLAM Toolbox 和键盘控制。
 
 ~~~bash
 ros2 launch race_slam mapping.launch.py
@@ -70,14 +51,45 @@ ros2 launch race_slam mapping.launch.py
 ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ~~~
 
+用 `i`、`,` 前进和后退，用 `Shift+J`、`Shift+L` 横移。按 `k` 停车，再从另一个终端保存地图。
+
 ~~~bash
 ros2 run nav2_map_server map_saver_cli -f ~/keyboard_map --fmt pgm \
   --ros-args -p use_sim_time:=true
 ~~~
 
-**运行 Nav2**
+## Nav2 导航
 
-退出建图后，每次启动选择一个规划器。两个命令都会加载仓库里的 [已保存地图](slam/race_slam/maps/race_map.yaml)。
+A\* 规划路径，D\* Lite 重规划，机器人绕过途中新增的障碍并到达原目标。
+
+<table align="center">
+  <thead>
+    <tr>
+      <th>A*</th>
+      <th>D* Lite</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center">
+        <a href="demo/astar.mp4"><img src="demo/previews/astar.gif" width="334" alt="机器人跟踪 A* 规划的路径" /></a><br />
+        <a href="demo/astar.mp4">A* 完整录像（MP4）</a>
+      </td>
+      <td align="center">
+        <a href="demo/dstar-lite.mp4"><img src="demo/previews/dstar-lite.gif" width="334" alt="D* Lite 重规划后，机器人绕过新增障碍" /></a><br />
+        <a href="demo/dstar-lite.mp4">D* Lite 完整录像（MP4）</a>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<p align="center">
+  <a href="demo/terminal.png"><img src="demo/terminal.png" width="720" alt="终端中的 D* Lite 绕障和到达记录" /></a>
+</p>
+
+### 运行规划器
+
+选一种规划器启动。两者都加载仓库中[已保存的导航地图](slam/race_slam/maps/race_map.yaml)。
 
 ~~~bash
 ros2 launch race_navigation localization_navigation.launch.py planner:=astar
@@ -93,5 +105,3 @@ ros2 launch race_navigation localization_navigation.launch.py planner:=d_star_li
 ros2 param get /planner_server GridBased.algorithm
 ros2 run race_navigation nav2_example
 ~~~
-
-</details>
