@@ -4,6 +4,10 @@ English | [中文](README.zh-CN.md)
 
 An omnidirectional robot simulation with keyboard-driven SLAM and Nav2.
 
+## Background
+
+This arena is based on a small robotics competition from my undergraduate years. The full task was to map the arena, navigate to a goal, detect a green marker on the wall, and drive precisely into a designated area. This course project covers only the mapping and navigation setup.
+
 ## Quick start
 
 On Ubuntu 24.04 with ROS 2 Jazzy, build and launch from the repository root.
