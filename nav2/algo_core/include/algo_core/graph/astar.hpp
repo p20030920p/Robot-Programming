@@ -11,39 +11,12 @@
 namespace algo_core
 {
 
-/// Which priority function the shared grid-search skeleton uses.
-enum class SearchStrategy
-{
-  AStar,            ///< f = g + h
-  Dijkstra,         ///< f = g
-};
-
-/// A* and Dijkstra share the same grid, traversal costs and queue.
-/// A* adds the distance heuristic to the queue priority.
-class AstarPlanner : public GridPlanner
+class AStarPlanner final : public GridPlanner
 {
 public:
-  AstarPlanner(SearchStrategy strategy, std::string algo_name);
-
-  std::string name() const override {return algo_name_;}
+  std::string name() const override {return "astar";}
 
   PlanResult plan(const CostGrid & grid, const Pose2D & start, const Pose2D & goal) override;
-
-private:
-  SearchStrategy strategy_;
-  std::string algo_name_;
-};
-
-class AStarPlanner final : public AstarPlanner
-{
-public:
-  AStarPlanner() : AstarPlanner(SearchStrategy::AStar, "astar") {}
-};
-
-class DijkstraPlanner final : public AstarPlanner
-{
-public:
-  DijkstraPlanner() : AstarPlanner(SearchStrategy::Dijkstra, "dijkstra") {}
 };
 
 }  // namespace algo_core

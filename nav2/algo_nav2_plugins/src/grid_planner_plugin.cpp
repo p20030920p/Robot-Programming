@@ -24,10 +24,8 @@ namespace
 constexpr const char * kForwardedParams[] = {
   "cost_scale",
   "snap_radius",
-  "weight",
   "allow_diagonal",
   "remove_collinear",
-  "smooth",
 };
 
 std::string join(const std::vector<std::string> & items, const char * sep)
@@ -83,10 +81,10 @@ void GridPlannerPlugin::configure(
     node->get_node_parameters_interface()->get_parameter_overrides();
   for (const char * key : kForwardedParams) {
     const std::string full = name + "." + key;
-    if (overrides.find(full) == overrides.end()) {continue;}
+    const auto override = overrides.find(full);
+    if (override == overrides.end()) {continue;}
 
-    nav2_util::declare_parameter_if_not_declared(
-      node, full, rclcpp::ParameterValue(0.0));
+    nav2_util::declare_parameter_if_not_declared(node, full, override->second);
     const auto & parameter = node->get_parameter(full);
     switch (parameter.get_type()) {
       case rclcpp::ParameterType::PARAMETER_DOUBLE:

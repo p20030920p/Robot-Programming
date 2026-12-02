@@ -16,12 +16,7 @@
 namespace algo_core
 {
 
-AstarPlanner::AstarPlanner(SearchStrategy strategy, std::string algo_name)
-: strategy_(strategy), algo_name_(std::move(algo_name))
-{
-}
-
-PlanResult AstarPlanner::plan(
+PlanResult AStarPlanner::plan(
   const CostGrid & grid, const Pose2D & start, const Pose2D & goal)
 {
   const auto t0 = std::chrono::steady_clock::now();
@@ -74,7 +69,6 @@ PlanResult AstarPlanner::plan(
   std::vector<char> closed(static_cast<std::size_t>(total), 0);
 
   auto priority = [&](double g_val, int x, int y) {
-      if (strategy_ == SearchStrategy::Dijkstra) {return g_val;}
       return g_val + heuristic(h_type, g.x - x, g.y - y);
     };
 
@@ -150,4 +144,3 @@ PlanResult AstarPlanner::plan(
 }  // namespace algo_core
 
 ALGO_CORE_REGISTER(algo_core::AStarPlanner, "astar")
-ALGO_CORE_REGISTER(algo_core::DijkstraPlanner, "dijkstra")

@@ -4,8 +4,7 @@
          base_class_type="nav2_core::GlobalPlanner">
     <description>
       Generic Nav2 global planner backed by the algo_core algorithm registry.
-      The algorithm parameter selects astar or dijkstra for each configured
-      planner instance.
+      The algorithm parameter selects astar or d_star_lite.
 
       Register several named instances of this class in planner_plugins to keep
       the algorithms loaded simultaneously and select one per request through

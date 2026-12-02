@@ -22,7 +22,10 @@ def generate_launch_description():
         RewrittenYaml(
             source_file=params_file,
             root_key='',
-            param_rewrites={'autostart': autostart},
+            param_rewrites={
+                'autostart': autostart,
+                'planner_server.ros__parameters.GridBased.algorithm': LaunchConfiguration('planner'),
+            },
             convert_types=True,
         ),
         allow_substs=True,
@@ -96,5 +99,6 @@ def generate_launch_description():
         DeclareLaunchArgument('use_sim_time', default_value='true'),
         DeclareLaunchArgument('autostart', default_value='true'),
         DeclareLaunchArgument('params_file'),
+        DeclareLaunchArgument('planner', default_value='astar', choices=['astar', 'd_star_lite']),
         nodes,
     ])

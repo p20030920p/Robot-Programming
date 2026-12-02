@@ -3,8 +3,6 @@ Panels:
     Name: Displays
   - Class: nav2_rviz_plugins/Navigation 2
     Name: Navigation 2
-  - Class: nav2_rviz_plugins/Selector
-    Name: Selector
 Visualization Manager:
   Class: ""
   Displays:

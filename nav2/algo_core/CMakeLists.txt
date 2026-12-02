@@ -22,6 +22,7 @@ find_package(ament_cmake REQUIRED)
 add_library(algo_core SHARED
   src/registry.cpp
   src/graph/astar.cpp
+  src/graph/d_star_lite.cpp
 )
 target_include_directories(algo_core PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>

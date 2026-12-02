@@ -31,18 +31,17 @@ def main():
         navigator.waitUntilNav2Active()
 
         goal = map_pose(navigator, 6.2, -1.8, -math.pi / 2)
-        for planner_id in ('AStar', 'Dijkstra', 'GridBased'):
-            path = navigator.getPath(start, goal, planner_id=planner_id)
-            if path is None or len(path.poses) < 2:
-                raise RuntimeError(f'{planner_id} did not return a usable path.')
-            points = [pose.pose.position for pose in path.poses]
-            endpoint_error = math.hypot(
-                points[-1].x - goal.pose.position.x, points[-1].y - goal.pose.position.y
-            )
-            if endpoint_error > 0.30:
-                raise RuntimeError(f'{planner_id} missed the goal by {endpoint_error:.2f} m.')
-            length = sum(math.hypot(b.x - a.x, b.y - a.y) for a, b in zip(points, points[1:]))
-            print(f'{planner_id}: {len(points)} poses along {length:.2f} m', flush=True)
+        path = navigator.getPath(start, goal, planner_id='GridBased')
+        if path is None or len(path.poses) < 2:
+            raise RuntimeError('The selected planner did not return a usable path.')
+        points = [pose.pose.position for pose in path.poses]
+        endpoint_error = math.hypot(
+            points[-1].x - goal.pose.position.x, points[-1].y - goal.pose.position.y
+        )
+        if endpoint_error > 0.30:
+            raise RuntimeError(f'The path missed the goal by {endpoint_error:.2f} m.')
+        length = sum(math.hypot(b.x - a.x, b.y - a.y) for a, b in zip(points, points[1:]))
+        print(f'GridBased: {len(points)} poses along {length:.2f} m', flush=True)
 
         if not navigator.goToPose(goal):
             raise RuntimeError('Nav2 rejected the NavigateToPose goal.')

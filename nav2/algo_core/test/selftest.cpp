@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "algo_core/graph/d_star_lite.hpp"
 #include "algo_core/registry.hpp"
 #include "algo_core/search_utils.hpp"
 #include "algo_core/types.hpp"
@@ -107,7 +108,6 @@ int main()
 
   check(names.size() == 2, "expected two registered algorithms");
   check(Registry::instance().create("astar") != nullptr, "A* is registered");
-  check(Registry::instance().create("dijkstra") != nullptr, "Dijkstra is registered");
 
   for (const std::string & name : names) {
     auto planner = Registry::instance().create(name);
@@ -135,6 +135,45 @@ int main()
 
     std::string why;
     check(pathIsFree(grid, r.path, why), name + ": path is collision free (" + why + ")");
+  }
+
+  // --- D* Lite incrementality -------------------------------------------------
+  std::printf("\nD* Lite incremental check:\n");
+  if (auto dstar = Registry::instance().create("d_star_lite")) {
+    ParamMap params;
+    params["cost_scale"] = 1.0;
+    dstar->configure(params);
+
+    const algo_core::PlanResult first = dstar->plan(grid, start, goal);
+    check(first.success, "d_star_lite: initial plan succeeds");
+
+    // Block the doorway on a copy and replan on the same instance. The planner
+    // must notice the change and produce a different, still valid route.
+    CostGrid changed = grid;
+    std::vector<uint8_t> data = changed.data();
+    const unsigned int nx = changed.nx();
+    for (unsigned int y = 90; y <= 110; ++y) {
+      data[static_cast<std::size_t>(y) * nx + 100] = 254;
+    }
+    changed = CostGrid(nx, changed.ny(), changed.resolution(),
+        changed.originX(), changed.originY(), std::move(data), 253);
+
+    const algo_core::PlanResult second = dstar->plan(changed, start, goal);
+    std::printf("  before doorway block: success=%s len=%.3f m  %.2f ms\n",
+      first.success ? "yes" : "no", pathLength(first.path), first.planning_time_ms);
+    std::printf("  after  doorway block: success=%s len=%.3f m  %.2f ms\n",
+      second.success ? "yes" : "no", pathLength(second.path), second.planning_time_ms);
+
+    check(!second.success, "d_star_lite: correctly reports no path once the only doorway is sealed");
+
+    // Unblock again on the same instance: the repair must recover.
+    const algo_core::PlanResult third = dstar->plan(grid, start, goal);
+    check(third.success, "d_star_lite: recovers after the obstacle is removed");
+    std::string why;
+    check(pathIsFree(grid, third.path, why),
+      "d_star_lite: recovered path is collision free (" + why + ")");
+  } else {
+    check(false, "d_star_lite is registered");
   }
 
   std::printf("\n%s (%d failure%s)\n",

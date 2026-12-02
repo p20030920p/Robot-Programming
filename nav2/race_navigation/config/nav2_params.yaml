@@ -274,22 +274,13 @@ global_costmap:
 planner_server:
   ros__parameters:
     expected_planner_frequency: 5.0
-    planner_plugins: ["GridBased", "AStar", "Dijkstra"]
+    planner_plugins: ["GridBased"]
     costmap_update_timeout: 1.0
     GridBased:
-      plugin: "nav2_theta_star_planner::ThetaStarPlanner"
-      tolerance: 0.25
-      how_many_corners: 8
-      w_euc_cost: 1.0
-      w_traversal_cost: 2.0
-    AStar:
       plugin: "algo_nav2_plugins/GridPlanner"
       algorithm: "astar"
       cost_scale: 1.0
-    Dijkstra:
-      plugin: "algo_nav2_plugins/GridPlanner"
-      algorithm: "dijkstra"
-      cost_scale: 1.0
+      remove_collinear: false
 
 smoother_server:
   ros__parameters:

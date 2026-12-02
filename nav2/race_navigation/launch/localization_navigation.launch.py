@@ -64,6 +64,7 @@ def generate_launch_description():
         launch_arguments={
             'use_sim_time': use_sim_time,
             'params_file': params_file,
+            'planner': LaunchConfiguration('planner'),
             'autostart': LaunchConfiguration('autostart'),
         }.items(),
     )
@@ -84,6 +85,7 @@ def generate_launch_description():
         DeclareLaunchArgument('headless', default_value='false'),
         DeclareLaunchArgument('render_engine', default_value='ogre2'),
         DeclareLaunchArgument('nav_rviz', default_value='true'),
+        DeclareLaunchArgument('planner', default_value='astar', choices=['astar', 'd_star_lite']),
         DeclareLaunchArgument('use_sim_time', default_value='true'),
         DeclareLaunchArgument('autostart', default_value='true'),
         DeclareLaunchArgument('spawn_x', default_value='8.0727'),

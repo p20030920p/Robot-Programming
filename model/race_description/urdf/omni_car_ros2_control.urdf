@@ -3,6 +3,9 @@
      Commit Version: 1.6.0-4-g7f85cfe  Build Version: 1.6.7995.38578
      For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
 <robot name="race_omni_car">
+  <material name="sensor_mount_gray">
+    <color rgba="0.24 0.27 0.30 1" />
+  </material>
   <link name="base_footprint" />
   <joint name="base_footprint_joint" type="fixed">
     <origin xyz="0 0 0" rpy="0 0 0" />
@@ -23,6 +26,18 @@
       <material name="">
         <color rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
       </material>
+    </visual>
+    <!-- The STL deck top is at z = 0.0825 m. Both mounts overlap the deck
+         and their housings slightly to make continuous contact in the render. -->
+    <visual name="lidar_mount">
+      <origin xyz="0.06 0 0.1125" rpy="0 0 0" />
+      <geometry><cylinder radius="0.026" length="0.062" /></geometry>
+      <material name="sensor_mount_gray" />
+    </visual>
+    <visual name="camera_mount">
+      <origin xyz="0.174 0 0.09125" rpy="0 0 0" />
+      <geometry><box size="0.024 0.058 0.0195" /></geometry>
+      <material name="sensor_mount_gray" />
     </visual>
     <collision>
       <!-- A primitive collision hull is intentional.  The detailed SW mesh is
