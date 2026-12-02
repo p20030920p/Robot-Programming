@@ -2,33 +2,53 @@
 
 English | [中文](README.zh-CN.md)
 
-A three-wheel omnidirectional robot in ROS 2 Jazzy and Gazebo Harmonic. It builds maps with SLAM Toolbox and navigates with Nav2 using A* or D* Lite.
+A three-wheel omnidirectional robot in ROS 2 Jazzy and Gazebo Harmonic. It builds maps with SLAM Toolbox and navigates with Nav2 using A\* or D\* Lite.
 
-## D* Lite replanning
+[Model and arena](#model-and-arena) · [SLAM mapping](#slam-mapping) · [Nav2 navigation](#nav2-navigation) · [Quick start](#quick-start)
+
+## Model and arena
+
+<p align="center">
+  <a href="demo/model.mp4"><img src="demo/previews/model.gif" width="720" alt="Omnidirectional robot and arena in Gazebo" /></a><br />
+  <a href="demo/model.mp4">Full model recording (MP4)</a>
+</p>
+
+## SLAM mapping
+
+The robot explores the arena using the keyboard while SLAM Toolbox updates the occupancy grid in RViz.
+
+<p align="center">
+  <a href="demo/slam.mp4"><img src="demo/previews/slam.gif" width="720" alt="The keyboard terminal and the live occupancy grid in RViz" /></a><br />
+  <a href="demo/slam.mp4">Full mapping recording (MP4)</a> ·
+  <a href="slam/race_slam/maps/keyboard_map.yaml">Map YAML</a> ·
+  <a href="slam/race_slam/maps/keyboard_map.pgm">Occupancy grid (PGM)</a>
+</p>
+
+## Nav2 navigation
+
+### A\* path following
+
+<p align="center">
+  <a href="demo/astar.mp4"><img src="demo/previews/astar.gif" width="720" alt="The robot following the A* plan" /></a><br />
+  <a href="demo/astar.mp4">Full A* recording (MP4)</a>
+</p>
+
+### D\* Lite replanning
 
 The robot heads toward the original goal at `(6.20, -1.80)` in the map frame. At 49.4% of the 10.14 m route, a red box is inserted directly on the original path. LiDAR scans mark it in the costmap, and the D* Lite planner finds a way around it while the same goal stays active.
 
 <p align="center">
-  <a href="demo/dstar-lite.mp4"><img src="demo/previews/dstar-lite.gif" width="820" alt="A box appears in Gazebo and the blue RViz path bends around it" /></a>
+  <a href="demo/dstar-lite.mp4"><img src="demo/previews/dstar-lite.gif" width="720" alt="A box appears in Gazebo and the blue RViz path bends around it" /></a><br />
+  <a href="demo/dstar-lite.mp4">Full D* Lite recording (MP4)</a>
 </p>
-
-[Full D* Lite recording (MP4)](demo/dstar-lite.mp4)
 
 The terminal shows the insertion, the new path around the box, and `NavigateToPose: SUCCEEDED`.
 
 <p align="center">
-  <a href="demo/terminal.png"><img src="demo/terminal.png" width="820" alt="D* Lite replanning and arrival in the terminal" /></a>
+  <a href="demo/terminal.png"><img src="demo/terminal.png" width="720" alt="D* Lite replanning and arrival in the terminal" /></a>
 </p>
 
-## Other recordings
-
-| Demo | Preview | Full recording |
-| --- | --- | --- |
-| Model and arena | ![Omnidirectional robot and arena in Gazebo](demo/previews/model.gif) | [MP4](demo/model.mp4) |
-| Keyboard SLAM mapping | ![The keyboard terminal and the live occupancy grid in RViz](demo/previews/slam.gif) | [MP4](demo/slam.mp4) |
-| A* navigation | ![The robot following the A* plan](demo/previews/astar.gif) | [MP4](demo/astar.mp4) |
-
-## Run
+## Quick start
 
 Build from the repository root on Ubuntu 24.04 with ROS 2 Jazzy installed.
 
@@ -39,17 +59,15 @@ colcon build --base-paths model slam nav2 --symlink-install
 source install/setup.bash
 ~~~
 
-### Model
+### Start the simulation
 
 ~~~bash
 ros2 launch race_bringup sim_ros2_control.launch.py
 ~~~
 
-### SLAM mapping
+### Map with the keyboard
 
 Start SLAM Toolbox, then run `teleop_twist_keyboard` in another terminal with ROS 2 and the workspace sourced. Use `i` and `,` to move forward and backward and `Shift+J` and `Shift+L` to strafe. Press `k` to stop, then save from a separate sourced terminal.
-
-Download the occupancy grid from the keyboard recording. [Map YAML](slam/race_slam/maps/keyboard_map.yaml) · [Occupancy grid PGM](slam/race_slam/maps/keyboard_map.pgm)
 
 ~~~bash
 ros2 launch race_slam mapping.launch.py
@@ -64,7 +82,7 @@ ros2 run nav2_map_server map_saver_cli -f ~/keyboard_map --fmt pgm \
   --ros-args -p use_sim_time:=true
 ~~~
 
-### Nav2 navigation
+### Run Nav2
 
 Stop the mapping launch and select one planner. Both launch commands load the [saved map](slam/race_slam/maps/race_map.yaml).
 
