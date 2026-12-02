@@ -25,7 +25,7 @@ The terminal shows the insertion, the new path around the box, and `NavigateToPo
 | Demo | Preview | Full recording |
 | --- | --- | --- |
 | Model and arena | ![Omnidirectional robot and arena in Gazebo](demo/previews/model.gif) | [MP4](demo/model.mp4) |
-| SLAM mapping | ![A live occupancy map growing in RViz](demo/previews/slam.gif) | [MP4](demo/slam.mp4) |
+| Keyboard SLAM mapping | ![The keyboard terminal and the live occupancy grid in RViz](demo/previews/slam.gif) | [MP4](demo/slam.mp4) |
 | A* navigation | ![The robot following the A* plan](demo/previews/astar.gif) | [MP4](demo/astar.mp4) |
 
 ## Run
@@ -47,7 +47,9 @@ ros2 launch race_bringup sim_ros2_control.launch.py
 
 ### SLAM mapping
 
-Start mapping, then drive with the keyboard in another sourced terminal. Save the map after exploring the arena.
+Start SLAM Toolbox, then run `teleop_twist_keyboard` in another terminal with ROS 2 and the workspace sourced. Use `i` and `,` to move forward and backward and `Shift+J` and `Shift+L` to strafe. Press `k` to stop, then save from a separate sourced terminal.
+
+Download the occupancy grid from the keyboard recording. [Map YAML](slam/race_slam/maps/keyboard_map.yaml) · [Occupancy grid PGM](slam/race_slam/maps/keyboard_map.pgm)
 
 ~~~bash
 ros2 launch race_slam mapping.launch.py
@@ -58,7 +60,7 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ~~~
 
 ~~~bash
-ros2 run nav2_map_server map_saver_cli -f ~/robot_programming_map --fmt pgm \
+ros2 run nav2_map_server map_saver_cli -f ~/keyboard_map --fmt pgm \
   --ros-args -p use_sim_time:=true
 ~~~
 

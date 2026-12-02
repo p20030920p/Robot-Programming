@@ -25,7 +25,7 @@
 | 演示 | 预览 | 完整录像 |
 | --- | --- | --- |
 | 模型和场景 | ![Gazebo 中的三轮全向机器人和场地](demo/previews/model.gif) | [MP4](demo/model.mp4) |
-| SLAM 建图 | ![RViz 中逐步扩展的栅格地图](demo/previews/slam.gif) | [MP4](demo/slam.mp4) |
+| 键盘控制 SLAM 建图 | ![键盘控制终端和 RViz 中逐步扩展的地图](demo/previews/slam.gif) | [MP4](demo/slam.mp4) |
 | A* 导航 | ![机器人跟踪 A* 路径](demo/previews/astar.gif) | [MP4](demo/astar.mp4) |
 
 ## 运行
@@ -47,7 +47,9 @@ ros2 launch race_bringup sim_ros2_control.launch.py
 
 ### SLAM 建图
 
-启动建图后，在另一个已加载 ROS 环境的终端用键盘驾驶机器人。探索场地后保存地图。
+启动 SLAM Toolbox 后，在另一个已加载 ROS 2 和工作区环境的终端运行 `teleop_twist_keyboard`。用 `i` 和 `,` 前进或后退，用 `Shift+J` 和 `Shift+L` 横移。探索场地后按 `k` 停车，再从另一个已加载环境的终端保存地图。
+
+录像中保存的地图文件。[地图 YAML](slam/race_slam/maps/keyboard_map.yaml) · [栅格地图 PGM](slam/race_slam/maps/keyboard_map.pgm)
 
 ~~~bash
 ros2 launch race_slam mapping.launch.py
@@ -58,7 +60,7 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ~~~
 
 ~~~bash
-ros2 run nav2_map_server map_saver_cli -f ~/robot_programming_map --fmt pgm \
+ros2 run nav2_map_server map_saver_cli -f ~/keyboard_map --fmt pgm \
   --ros-args -p use_sim_time:=true
 ~~~
 
