@@ -1,98 +1,77 @@
-<div align="center">
+# Robot Programming
 
-# Sim2Real-AlgoBench
+使用 Gazebo 中的三轮全向机器人完成 2D 激光雷达建图、Nav2 路径规划和运动控制。课程版运行环境为 ROS 2 Jazzy 和 Gazebo Harmonic。
 
-**三轮全向机器人自主导航基准。一个任务、一套接口契约、七种可互换的全局规划器。**
+[课程演示视频（MP4）](course-demo.mp4) · [English](README.md)
 
-[![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy-22314E?logo=ros&logoColor=white)](https://docs.ros.org/en/jazzy/)
-[![Gazebo](https://img.shields.io/badge/Gazebo%20Sim-8-F58113?logo=gazebo&logoColor=white)](https://gazebosim.org/)
-[![License](https://img.shields.io/badge/license-MIT-3DA639)](LICENSE)
-[![Algorithms](https://img.shields.io/badge/algorithms-7%20registered-brightgreen)](#算法插件库)
+视频约 57 秒，00:00 展示模型和场景，00:04 开始 SLAM 建图，00:34 开始 Nav2 导航。
 
-[任务定义](#任务定义) &nbsp;•&nbsp; [算法插件库](#算法插件库) &nbsp;•&nbsp; [演示](#演示) &nbsp;•&nbsp; [快速开始](#快速开始)
+## 机器人和场景
 
-*[English](README.md) &nbsp;|&nbsp; 中文*
+`model/` 包含机器人 URDF、网格模型、Gazebo 场景和仿真启动文件。
 
-</div>
+| 机器人渲染 | 场景渲染 |
+| --- | --- |
+| ![Gazebo 中的三轮全向机器人](model/images/omni-robot.png) | ![Gazebo 中的场地](model/images/arena.png) |
 
-<p align="center">
-  <img src="docs/images/07_finish_reached.png" width="820" alt="已有地图自主导航与终点搜索"/>
-</p>
+## SLAM 建图
 
-<p align="center">
-  <em>自主搜索已保存地图、识别绿色标志、驶入终点区域。全程未手工发送目标点。</em>
-</p>
+`slam/` 沿用 SLAM Toolbox，输入仿真激光雷达 `/scan` 和车轮里程计。导航默认加载原来保存的 [race_map.yaml](slam/race_slam/maps/race_map.yaml) 和 [race_map.pgm](slam/race_slam/maps/race_map.pgm)。
 
-## 任务定义
+新视频展示地图从起点附近逐步扩展，最终保存为 294 × 295 栅格，分辨率为 0.05 米。[原建图过程截图](slam/images/original-mapping.png) · [原地图保存截图](slam/images/original-map-saved.png)
 
-机器人获得一个起点和一次启动信号。它需要在已知地图中搜索墙面的绿色 A4 标志，驶入标志前方的黄色区域，并静止 3 秒。
+![新一次运行中的 Gazebo 场景和 RViz 建图](slam/images/mapping-run.png)
 
-## 算法插件库
+## Nav2 导航
 
-一个规划器就是一个子类加一条注册表条目：Nav2 插件、参数和该算法的行为树都由这条条目生成，所以换插件只改算法本身。
+`nav2/` 使用 AMCL 在已保存地图上定位，由原有的 MPPI 控制器以 Omni 模式跟踪路径。默认全局规划器 `GridBased` 沿用原来的 Nav2 Theta* 配置，同一规划服务也提供仓库已有的 A*（`AStar`）和 Dijkstra（`Dijkstra`）。
 
-```yaml
-# src/algo_bringup/config/algo_registry.yaml
-active:
-  planner: 1
-```
+本仓的校验程序按 Nav2 官方 Simple Commander 的 `example_nav_to_pose.py` 流程运行。它让三个规划器分别计算到同一目标的路径，检查路径终点，再通过 `NavigateToPose` 让机器人实际驶向目标。[Simple Commander 示例](https://docs.nav2.org/rolling/configuration_and_development/simple_commander_api/simple_commander_api/) · [Theta* 配置](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/planners_plugins/thetastar/configuring_thetastar/) · [MPPI 配置](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/controller_plugins/mppi_controller/configuring_mppic/) · [NavFn 的 A* 和 Dijkstra 示例](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/planners_plugins/configuring_navfn/)
 
-| 索引 | 算法 | 找到路径 | 路径点数 | 展开格数 | 耗时 |
-| :---: | :--- | :---: | ---: | ---: | ---: |
-| 0 | Dijkstra | 是 | 21 | 55,578 | 5.0 ms |
-| 1 | **A\*** | 是 | 23 | 26,442 | 5.3 ms |
-| 2 | Weighted A\* | 是 | 29 | 9,025 | 1.4 ms |
-| 3 | GBFS | 是 | 22 | 3,127 | 0.6 ms |
-| 4 | JPS | **否** | — | 5 | 0.1 ms |
-| 5 | **Theta\*** | 是 | **8** | 20,694 | 30.5 ms |
-| 6 | **D\* Lite** | 是 | 19 | 375 | 38.7 ms |
-| 7 | Nav2 Theta\* | 是 | 394 | — | — |
+在录制的同一目标测试中，A* 和 Dijkstra 的路径均为 10.14 米，Theta* 的路径为 9.61 米。机器人由 Theta* 和 MPPI Omni 驶达目标，Nav2 返回 SUCCEEDED。
 
-JPS 已注册，但在这张地图上不可用：同样代价模型的 A\* 能找到路径，它却返回 `NO_VALID_PATH`。
+![Gazebo 和 RViz 中的实际导航](nav2/images/navigation-run.png)
 
-## 演示
+## 运行
 
-| 全局规划器 | 结果 | 实际行驶 | 录像 |
-| :--- | :---: | ---: | :---: |
-| **Weighted A\*** | `COMPLETE` | 55.2 m | ![weighted_astar](docs/media/run_sidebyside/weighted_astar.gif) |
-| **A\*** | `COMPLETE` | 36.6 m | ![astar](docs/media/run_sidebyside/astar.gif) |
-| **Dijkstra** | `COMPLETE` | 33.1 m | ![dijkstra](docs/media/run_sidebyside/dijkstra.gif) |
-| **D\* Lite** | `COMPLETE` | 35.4 m | ![d_star_lite](docs/media/run_sidebyside/d_star_lite.gif) |
-| **Theta\*** | `COMPLETE` | 76.0 m | ![theta_star](docs/media/run_sidebyside/theta_star.gif) |
-| **GBFS** | `COMPLETE` | 178.9 m | ![gbfs](docs/media/run_sidebyside/gbfs.gif) |
-| **JPS** | `COMPLETE` | 143.9 m | ![jps](docs/media/run_sidebyside/jps.gif) |
-
-### 搜索形状
-
-`docs/media/search_2d.gif` 把每个规划器展开格子的顺序做成动画。颜色表示展开顺序、且按面板各自归一化，所以要比较工作量，看每个面板下方印的格数。
-
-![六种规划器搜索并排对比](docs/media/search_2d.gif)
-
-<p align="center">
-  <sub><a href="docs/media/search_2d.mp4">下载（MP4）</a> &nbsp;·&nbsp; 用 <code>tools/render_planning_demo.py</code> 渲染 &nbsp;·&nbsp; <a href="docs/media/dynamic_obstacle.mp4">dynamic_obstacle.mp4（1920 × 1080，60 fps）</a> —— 同一赛道加两个移动障碍的版本，由 <code>stress:=true</code> 选择</sub>
-</p>
-
-| SLAM 建图 | 地图保存 |
-| :---: | :---: |
-| ![SLAM 建图过程](docs/images/01_mapping.png) | ![保存的 PGM 栅格地图](docs/images/02_map_saved.png) |
-| **动态障碍世界** | **TF 坐标树** |
-| ![场地中的两个移动障碍](docs/images/05_stress_world.png) | ![机器人 TF 坐标树](docs/images/06_tf_tree.png) |
-
-## 快速开始
+在已经安装 ROS 2 Jazzy 的 Ubuntu 24.04 中，从仓库根目录安装依赖并构建。
 
 ```bash
-git clone https://github.com/p20030920p/Sim2Real-AlgoBench.git
-cd Sim2Real-AlgoBench
 source /opt/ros/jazzy/setup.bash
-rosdep install --from-paths src --ignore-src -r -y
-colcon build --symlink-install && source install/setup.bash
+rosdep install --from-paths model slam nav2 --ignore-src -r -y
+colcon build --base-paths model slam nav2 --symlink-install
+source install/setup.bash
 ```
 
-跑完整任务，或只跑规划器。两种方式都会加载全部已注册算法，`planner_index` 决定终端表格中显示哪一个为当前算法。
+单独打开 Gazebo，查看机器人和场景。
 
 ```bash
-ros2 launch race_navigation competition.launch.py headless:=false stress:=true
-ros2 run race_control race_start_key          # 按一次空格或回车
-
-ros2 launch algo_bringup algo_planner_bench.launch.py planner_index:=4
+ros2 launch race_bringup sim_ros2_control.launch.py
 ```
+
+开始建图时，先退出单独运行的模型仿真。启动 SLAM 后，在另一个已加载 ROS 环境的终端运行键盘控制，根据终端提示驾驶机器人。走过场地后保存地图。[Nav2 SLAM 教程](https://docs.nav2.org/rolling/tutorials/general_tutorials/navigation2_with_slam/navigation2_with_slam/)
+
+```bash
+ros2 launch race_slam mapping.launch.py
+```
+
+```bash
+ros2 run teleop_twist_keyboard teleop_twist_keyboard
+```
+
+```bash
+ros2 run nav2_map_server map_saver_cli -f ~/robot_programming_map --fmt pgm \
+  --ros-args -p use_sim_time:=true
+```
+
+导航前退出建图 launch，再启动 Nav2 读取原地图。可以在 RViz 使用 **Nav2 Goal** 发送目标，也可以在另一个已加载 ROS 环境的终端运行校验程序。
+
+```bash
+ros2 launch race_navigation localization_navigation.launch.py
+```
+
+```bash
+ros2 run race_navigation nav2_example
+```
+
+基于原有 [Sim2Real-AlgoBench](https://github.com/p20030920p/Sim2Real-AlgoBench)。[MIT 许可证](LICENSE)

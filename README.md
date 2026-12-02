@@ -1,98 +1,77 @@
-<div align="center">
+# Robot Programming
 
-# Sim2Real-AlgoBench
+A three-wheel omnidirectional robot in Gazebo with 2D LiDAR mapping and Nav2 path planning and control. The course setup runs on ROS 2 Jazzy with Gazebo Harmonic.
 
-**A three-wheeled omnidirectional robot autonomy benchmark — one task, one interface contract, seven interchangeable global planners.**
+[Course demo (MP4)](course-demo.mp4) · [中文](README.zh-CN.md)
 
-[![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy-22314E?logo=ros&logoColor=white)](https://docs.ros.org/en/jazzy/)
-[![Gazebo](https://img.shields.io/badge/Gazebo%20Sim-8-F58113?logo=gazebo&logoColor=white)](https://gazebosim.org/)
-[![License](https://img.shields.io/badge/license-MIT-3DA639)](LICENSE)
-[![Algorithms](https://img.shields.io/badge/algorithms-7%20registered-brightgreen)](#algorithm-library)
+The 57-second video shows the model and arena at 00:00, live SLAM at 00:04, and Nav2 at 00:34.
 
-[The task](#the-task) &nbsp;•&nbsp; [Algorithm library](#algorithm-library) &nbsp;•&nbsp; [Demos](#demos) &nbsp;•&nbsp; [Quick start](#quick-start)
+## Model
 
-*English &nbsp;|&nbsp; [中文](README.zh-CN.md)*
+`model/` contains the robot URDF and meshes, the Gazebo arena and the simulation launch.
 
-</div>
+| Robot render | Arena render |
+| --- | --- |
+| ![Three-wheel robot rendered in Gazebo](model/images/omni-robot.png) | ![Arena rendered in Gazebo](model/images/arena.png) |
 
-<p align="center">
-  <img src="docs/images/07_finish_reached.png" width="820" alt="Autonomous search and finish-pad approach"/>
-</p>
+## SLAM mapping
 
-<p align="center">
-  <em>Autonomous search of the saved map, green-marker detection, finish-pad approach. No goal pose is sent by hand.</em>
-</p>
+`slam/` runs the existing SLAM Toolbox configuration with simulated `/scan` and wheel odometry. The original map used for navigation is stored as [race_map.yaml](slam/race_slam/maps/race_map.yaml) and [race_map.pgm](slam/race_slam/maps/race_map.pgm).
 
-## The task
+The demo starts a fresh map and shows new regions appearing as the robot moves. It saves a 294 × 295 grid at 0.05 m per cell. The [original mapping screenshot](slam/images/original-mapping.png) and [original saved-map screenshot](slam/images/original-map-saved.png) are included.
 
-The robot is given a start pose and one start signal. It searches a known map for a green A4 marker on a wall, drives onto the yellow pad in front of the marker, and stays still for 3 seconds.
+![Fresh mapping run in Gazebo and RViz](slam/images/mapping-run.png)
 
-## Algorithm library
+## Nav2
 
-A planner is a subclass plus one registry entry: the Nav2 plugin, its parameters and one behaviour tree per algorithm are generated from that entry, so swapping the plugin changes the algorithm and nothing else.
+`nav2/` loads the saved map with AMCL and tracks the planned path with the original MPPI controller in Omni mode. The default global planner is the original Nav2 Theta* configuration (`GridBased`). The existing A* (`AStar`) and Dijkstra (`Dijkstra`) implementations are available through the same Nav2 planner server.
 
-```yaml
-# src/algo_bringup/config/algo_registry.yaml
-active:
-  planner: 1
-```
+The example in this repository follows the Nav2 Simple Commander `example_nav_to_pose.py` workflow. It requests a path to the same goal from all three planners, checks the path endpoints, then sends the robot to the goal with `NavigateToPose`. [Simple Commander example](https://docs.nav2.org/rolling/configuration_and_development/simple_commander_api/simple_commander_api/) · [Theta* configuration](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/planners_plugins/thetastar/configuring_thetastar/) · [MPPI configuration](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/controller_plugins/mppi_controller/configuring_mppic/) · [NavFn A* and Dijkstra reference](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/planners_plugins/configuring_navfn/)
 
-| Idx | Algorithm | Path | Poses | Cells expanded | Time |
-| :---: | :--- | :---: | ---: | ---: | ---: |
-| 0 | Dijkstra | yes | 21 | 55,578 | 5.0 ms |
-| 1 | **A\*** | yes | 23 | 26,442 | 5.3 ms |
-| 2 | Weighted A\* | yes | 29 | 9,025 | 1.4 ms |
-| 3 | GBFS | yes | 22 | 3,127 | 0.6 ms |
-| 4 | JPS | **no** | — | 5 | 0.1 ms |
-| 5 | **Theta\*** | yes | **8** | 20,694 | 30.5 ms |
-| 6 | **D\* Lite** | yes | 19 | 375 | 38.7 ms |
-| 7 | Nav2 Theta\* | yes | 394 | — | — |
+In the recorded run, A* and Dijkstra each returned a 10.14 m path, and Theta* returned a 9.61 m path. Navigation with Theta* and MPPI Omni returned SUCCEEDED.
 
-JPS is registered but does not work on the race map: it returns `NO_VALID_PATH` where A\* finds a route with the same cost model.
+![Navigation in Gazebo and RViz](nav2/images/navigation-run.png)
 
-## Demos
+## Run
 
-| Global planner | Outcome | Driven | Clip |
-| :--- | :---: | ---: | :---: |
-| **Weighted A\*** | `COMPLETE` | 55.2 m | ![weighted_astar](docs/media/run_sidebyside/weighted_astar.gif) |
-| **A\*** | `COMPLETE` | 36.6 m | ![astar](docs/media/run_sidebyside/astar.gif) |
-| **Dijkstra** | `COMPLETE` | 33.1 m | ![dijkstra](docs/media/run_sidebyside/dijkstra.gif) |
-| **D\* Lite** | `COMPLETE` | 35.4 m | ![d_star_lite](docs/media/run_sidebyside/d_star_lite.gif) |
-| **Theta\*** | `COMPLETE` | 76.0 m | ![theta_star](docs/media/run_sidebyside/theta_star.gif) |
-| **GBFS** | `COMPLETE` | 178.9 m | ![gbfs](docs/media/run_sidebyside/gbfs.gif) |
-| **JPS** | `COMPLETE` | 143.9 m | ![jps](docs/media/run_sidebyside/jps.gif) |
-
-### Search shape
-
-`docs/media/search_2d.gif` animates the order in which each planner expanded cells, from `algo_plan_dump`'s record of the real searches. The colour is expansion order, normalised per panel, so the cell count printed under each panel is the comparison.
-
-![Six planner searches side by side](docs/media/search_2d.gif)
-
-<p align="center">
-  <sub><a href="docs/media/search_2d.mp4">Download (MP4)</a> &nbsp;·&nbsp; rendered with <code>tools/render_planning_demo.py</code> &nbsp;·&nbsp; <a href="docs/media/dynamic_obstacle.mp4">dynamic_obstacle.mp4 (1920 × 1080 at 60 fps)</a> — the same task with two moving obstacles, selected by <code>stress:=true</code></sub>
-</p>
-
-| SLAM mapping | Map saved |
-| :---: | :---: |
-| ![SLAM mapping](docs/images/01_mapping.png) | ![Saved PGM map](docs/images/02_map_saved.png) |
-| **Dynamic-obstacle world** | **TF tree** |
-| ![Two moving obstacles in the arena](docs/images/05_stress_world.png) | ![TF tree](docs/images/06_tf_tree.png) |
-
-## Quick start
+From the repository root on Ubuntu 24.04 with ROS 2 Jazzy installed, resolve dependencies and build the packages.
 
 ```bash
-git clone https://github.com/p20030920p/Sim2Real-AlgoBench.git
-cd Sim2Real-AlgoBench
 source /opt/ros/jazzy/setup.bash
-rosdep install --from-paths src --ignore-src -r -y
-colcon build --symlink-install && source install/setup.bash
+rosdep install --from-paths model slam nav2 --ignore-src -r -y
+colcon build --base-paths model slam nav2 --symlink-install
+source install/setup.bash
 ```
 
-Run the full task, or the planners alone. Every registered algorithm is loaded either way, and `planner_index` selects which one the terminal table reports as active.
+To inspect the robot and arena in Gazebo, launch the simulation.
 
 ```bash
-ros2 launch race_navigation competition.launch.py headless:=false stress:=true
-ros2 run race_control race_start_key          # press space or enter once
-
-ros2 launch algo_bringup algo_planner_bench.launch.py planner_index:=4
+ros2 launch race_bringup sim_ros2_control.launch.py
 ```
+
+To build a map, stop the model-only launch and start SLAM. Run the keyboard driver in another sourced terminal and use its on-screen movement keys. Save the map from a sourced terminal after exploring the arena. [Nav2 SLAM tutorial](https://docs.nav2.org/rolling/tutorials/general_tutorials/navigation2_with_slam/navigation2_with_slam/)
+
+```bash
+ros2 launch race_slam mapping.launch.py
+```
+
+```bash
+ros2 run teleop_twist_keyboard teleop_twist_keyboard
+```
+
+```bash
+ros2 run nav2_map_server map_saver_cli -f ~/robot_programming_map --fmt pgm \
+  --ros-args -p use_sim_time:=true
+```
+
+To navigate, stop the mapping launch and start Nav2 with the original saved map. Select **Nav2 Goal** in RViz or run the example from another sourced terminal.
+
+```bash
+ros2 launch race_navigation localization_navigation.launch.py
+```
+
+```bash
+ros2 run race_navigation nav2_example
+```
+
+Based on the original [Sim2Real-AlgoBench](https://github.com/p20030920p/Sim2Real-AlgoBench). [MIT license](LICENSE)
