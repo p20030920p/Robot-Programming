@@ -8,11 +8,13 @@
 // it lies in a lethal cell. Also exercises D* Lite's incremental path by
 // mutating the costmap between two calls on the same instance.
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <string>
 #include <vector>
 
+#include "algo_core/graph/astar.hpp"
 #include "algo_core/graph/d_star_lite.hpp"
 #include "algo_core/registry.hpp"
 #include "algo_core/search_utils.hpp"
@@ -91,6 +93,58 @@ double pathLength(const std::vector<Pose2D> & path)
     total += std::hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y);
   }
   return total;
+}
+
+void checkMovingStartDetour()
+{
+  constexpr int side = 44;
+  const Pose2D start{4.5, 5.5, 0.0};
+  const Pose2D goal{35.5, 37.5, 0.0};
+  std::vector<std::uint8_t> costs(side * side, 0);
+  costs[17 * side + 30] = 254;
+  CostGrid grid(side, side, 1.0, 0.0, 0.0, costs);
+  algo_core::DStarLitePlanner planner;
+  check(planner.plan(grid, start, goal).success, "moving start: initial path exists");
+
+  struct Update
+  {
+    Cell robot;
+    Cell obstacle;
+  };
+  const Update updates[] = {
+    {{17, 19}, {23, 23}}, {{18, 21}, {19, 25}}, {{20, 19}, {27, 21}},
+    {{24, 17}, {29, 18}}, {{27, 14}, {33, 16}}, {{30, 12}, {37, 14}},
+    {{34, 10}, {41, 17}},
+  };
+
+  Pose2D robot;
+  algo_core::PlanResult detour;
+  for (const Update & update : updates) {
+    for (int y = std::max(0, update.obstacle.y - 3);
+      y <= std::min(side - 1, update.obstacle.y + 3); ++y)
+    {
+      for (int x = std::max(0, update.obstacle.x - 3);
+        x <= std::min(side - 1, update.obstacle.x + 3); ++x)
+      {
+        const int distance = std::max(std::abs(x - update.obstacle.x),
+            std::abs(y - update.obstacle.y));
+        const auto cost = static_cast<std::uint8_t>(distance <= 1 ? 254 : distance == 2 ? 253 : 54);
+        auto & cell = costs[static_cast<std::size_t>(y * side + x)];
+        cell = std::max(cell, cost);
+      }
+    }
+    grid = CostGrid(side, side, 1.0, 0.0, 0.0, costs);
+    robot = Pose2D{update.robot.x + 0.5, update.robot.y + 0.5, 0.0};
+    detour = planner.plan(grid, robot, goal);
+    check(detour.success, "moving start: D* Lite finds a detour after the cost update");
+  }
+
+  algo_core::AStarPlanner astar;
+  const auto reference = astar.plan(grid, robot, goal);
+  check(reference.success && detour.success && std::abs(reference.cost - detour.cost) < 1e-6,
+    "moving start: the repaired route matches the optimal cost");
+  std::string why;
+  check(pathIsFree(grid, detour.path, why), "moving start: the detour avoids blocked cells");
 }
 
 }  // namespace
@@ -175,6 +229,8 @@ int main()
   } else {
     check(false, "d_star_lite is registered");
   }
+
+  checkMovingStartDetour();
 
   std::printf("\n%s (%d failure%s)\n",
     g_failures == 0 ? "ALL CHECKS PASSED" : "CHECKS FAILED",

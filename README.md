@@ -1,21 +1,36 @@
 # Robot Programming
 
-ROS 2 Jazzy 和 Gazebo Harmonic 中的三轮全向机器人，使用 SLAM Toolbox 建图并用 Nav2 导航。
+English | [中文](README.zh-CN.md)
 
-## 录像
+A three-wheel omnidirectional robot in ROS 2 Jazzy and Gazebo Harmonic. It builds maps with SLAM Toolbox and navigates with Nav2 using A* or D* Lite.
 
-| 文件 | 内容 |
-| --- | --- |
-| [模型和场景](demo/model.mp4) | Gazebo 中的雷达与相机底座、机器人和场地。终端显示激光雷达消息。 |
-| [SLAM 建图](demo/slam.mp4) | 机器人驶过场地，RViz 中的地图逐步扩展，最后在终端保存地图。 |
-| [A\* 导航](demo/astar.mp4) | 从已保存地图开始，使用 A* 规划并驶向目标。 |
-| [D\* Lite 导航](demo/dstar-lite.mp4) | 在同一地图上使用原仓库的 D* Lite 实现规划并驶向同一目标。 |
+## D* Lite replanning
 
-[命令行页面](demo/terminal.png)记录了 D* Lite 的参数、路径和到达结果。
+The robot heads toward the original goal at `(6.20, -1.80)` in the map frame. At 49.4% of the 10.14 m route, a red box is inserted directly on the original path. LiDAR scans mark it in the costmap, and the D* Lite planner finds a way around it while the same goal stays active.
 
-## 运行
+<p align="center">
+  <a href="demo/dstar-lite.mp4"><img src="demo/previews/dstar-lite.gif" width="820" alt="A box appears in Gazebo and the blue RViz path bends around it" /></a>
+</p>
 
-在仓库根目录构建。
+[Full D* Lite recording (MP4)](demo/dstar-lite.mp4)
+
+The terminal shows the insertion, the new path around the box, and `NavigateToPose: SUCCEEDED`.
+
+<p align="center">
+  <a href="demo/terminal.png"><img src="demo/terminal.png" width="820" alt="D* Lite replanning and arrival in the terminal" /></a>
+</p>
+
+## Other recordings
+
+| Demo | Preview | Full recording |
+| --- | --- | --- |
+| Model and arena | ![Omnidirectional robot and arena in Gazebo](demo/previews/model.gif) | [MP4](demo/model.mp4) |
+| SLAM mapping | ![A live occupancy map growing in RViz](demo/previews/slam.gif) | [MP4](demo/slam.mp4) |
+| A* navigation | ![The robot following the A* plan](demo/previews/astar.gif) | [MP4](demo/astar.mp4) |
+
+## Run
+
+Build from the repository root on Ubuntu 24.04 with ROS 2 Jazzy installed.
 
 ~~~bash
 source /opt/ros/jazzy/setup.bash
@@ -24,15 +39,15 @@ colcon build --base-paths model slam nav2 --symlink-install
 source install/setup.bash
 ~~~
 
-### 模型
+### Model
 
 ~~~bash
 ros2 launch race_bringup sim_ros2_control.launch.py
 ~~~
 
-### SLAM 建图
+### SLAM mapping
 
-启动建图后，在另一个已加载 ROS 环境的终端运行键盘控制。探索场地后保存地图。
+Start mapping, then drive with the keyboard in another sourced terminal. Save the map after exploring the arena.
 
 ~~~bash
 ros2 launch race_slam mapping.launch.py
@@ -40,13 +55,16 @@ ros2 launch race_slam mapping.launch.py
 
 ~~~bash
 ros2 run teleop_twist_keyboard teleop_twist_keyboard
+~~~
+
+~~~bash
 ros2 run nav2_map_server map_saver_cli -f ~/robot_programming_map --fmt pgm \
   --ros-args -p use_sim_time:=true
 ~~~
 
-### Nav2 导航
+### Nav2 navigation
 
-退出建图后，每次启动选择一个规划器。导航会加载仓库已有的 [地图](slam/race_slam/maps/race_map.yaml)。
+Stop the mapping launch and select one planner. Both launch commands load the [saved map](slam/race_slam/maps/race_map.yaml).
 
 ~~~bash
 ros2 launch race_navigation localization_navigation.launch.py planner:=astar
@@ -56,7 +74,7 @@ ros2 launch race_navigation localization_navigation.launch.py planner:=astar
 ros2 launch race_navigation localization_navigation.launch.py planner:=d_star_lite
 ~~~
 
-在另一个已加载 ROS 环境的终端查看当前规划器并运行导航示例。
+In another sourced terminal, check the selected planner and send the example goal.
 
 ~~~bash
 ros2 param get /planner_server GridBased.algorithm

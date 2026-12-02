@@ -18,6 +18,7 @@ namespace algo_core
 namespace
 {
 constexpr double kBig = 1e308;
+constexpr double kKeyTolerance = 1e-9;
 }
 
 void DStarLitePlanner::reset()
@@ -160,8 +161,10 @@ void DStarLitePlanner::computeShortestPath()
   Key start_key = calculateKey(start_.y * nx_ + start_.x);
   Key top;
   while (topKey(top)) {
-    // Terminate when the queue can no longer improve the start node.
-    if (!(top.less(start_key) ||
+    // Key sums can differ by round-off at the start node's priority.
+    // Process that boundary before deciding the start is fully repaired.
+    const bool same_first_key = std::abs(top.k1 - start_key.k1) <= kKeyTolerance;
+    if (!(top.less(start_key) || same_first_key ||
       rhs_[static_cast<std::size_t>(start_.y * nx_ + start_.x)] !=
       g_[static_cast<std::size_t>(start_.y * nx_ + start_.x)]))
     {
